@@ -1,10 +1,83 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="de">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex">
-  <title>Bald hier</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FBFBF9">
+<title>Vorschau</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;display:flex;align-items:center;justify-content:center;background:#FBFBF9;color:#0E0E10;font-family:'Inter Tight',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;padding:24px}
+.box{width:100%;max-width:360px;display:flex;flex-direction:column;gap:14px;animation:up .9s cubic-bezier(.22,1,.36,1) both}
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.brand{font-size:26px;font-weight:800;letter-spacing:-.03em}
+.sub{font-size:14px;color:#6B6B72;margin:-6px 0 8px}
+label{font-size:13px;color:#6B6B72}
+input[type=password]{width:100%;min-height:50px;padding:0 16px;font:inherit;font-size:17px;border:1.5px solid #D6D7DE;border-radius:12px;background:#fff;color:#0E0E10;outline:none;transition:border-color .2s}
+input[type=password]:focus{border-color:#1E2BFF}
+.rem{display:flex;align-items:center;gap:8px;font-size:14px;color:#3E3E45}
+.rem input{width:18px;height:18px;accent-color:#1E2BFF}
+button{min-height:50px;border:0;border-radius:12px;background:#1E2BFF;color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer;transition:transform .2s,opacity .2s}
+button:active{transform:scale(.98)}
+button[disabled]{opacity:.6;cursor:default}
+.err{min-height:1.3em;font-size:14px;color:#C2002F}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+</style>
 </head>
-<body></body>
+<body>
+<form class="box" id="f" autocomplete="on">
+  <div class="brand">Vorschau</div>
+  <p class="sub">Diese Seite ist noch privat.</p>
+  <label for="pw">Passwort</label>
+  <input type="password" id="pw" name="password" autocomplete="current-password" required>
+  <label class="rem"><input type="checkbox" id="rem"> Auf diesem Gerät merken</label>
+  <button type="submit" id="go">Öffnen</button>
+  <div class="err" id="err" role="alert"></div>
+</form>
+<script>
+(function(){
+  var ITER = 310000, KEY = 'preview-pw';
+  var f = document.getElementById('f'), pw = document.getElementById('pw'), go = document.getElementById('go'), err = document.getElementById('err'), rem = document.getElementById('rem');
+  var payload = null;
+  function getPayload(){ if (!payload) payload = fetch('site.enc', {cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error('load'); return r.arrayBuffer(); }); return payload; }
+  async function unlock(pass){
+    var buf = new Uint8Array(await getPayload());
+    var salt = buf.slice(0,16), iv = buf.slice(16,28), ct = buf.slice(28);
+    var base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+    var key = await crypto.subtle.deriveKey({name:'PBKDF2', salt:salt, iterations:ITER, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['decrypt']);
+    var plain = await crypto.subtle.decrypt({name:'AES-GCM', iv:iv}, key, ct);
+    return JSON.parse(new TextDecoder().decode(plain));
+  }
+  function b64ToBytes(b){ var s = atob(b), n = s.length, a = new Uint8Array(n); for (var i=0;i<n;i++) a[i] = s.charCodeAt(i); return a; }
+  function open(bundle){
+    var html = bundle.html;
+    Object.keys(bundle.assets).sort(function(a,b){ return b.length - a.length; }).forEach(function(p){
+      var a = bundle.assets[p];
+      var url = URL.createObjectURL(new Blob([b64ToBytes(a.b64)], {type:a.type}));
+      html = html.split(p).join(url);
+    });
+    document.open(); document.write(html); document.close();
+  }
+  async function attempt(pass, silent){
+    go.disabled = true; go.textContent = 'Wird geöffnet …'; err.textContent = '';
+    try {
+      var bundle = await unlock(pass);
+      if (rem.checked) { try { localStorage.setItem(KEY, pass); } catch(e){} }
+      open(bundle);
+    } catch(e) {
+      go.disabled = false; go.textContent = 'Öffnen';
+      if (e && e.message === 'load') err.textContent = 'Die Seite konnte nicht geladen werden. Versuch es gleich nochmals.';
+      else if (!silent) { err.textContent = 'Falsches Passwort.'; f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); pw.select(); }
+      try { if (silent) localStorage.removeItem(KEY); } catch(x){}
+    }
+  }
+  f.addEventListener('submit', function(e){ e.preventDefault(); attempt(pw.value, false); });
+  var saved = null; try { saved = localStorage.getItem(KEY); } catch(e){}
+  if (saved) { rem.checked = true; attempt(saved, true); } else { pw.focus(); getPayload().catch(function(){}); }
+})();
+</script>
+</body>
 </html>
