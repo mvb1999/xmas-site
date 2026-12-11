@@ -15,7 +15,7 @@ body{margin:0;display:flex;align-items:center;justify-content:center;background:
 .brand{font-size:26px;font-weight:800;letter-spacing:-.03em}
 .sub{font-size:14px;color:#6B6B72;margin:-6px 0 8px}
 label{font-size:13px;color:#6B6B72}
-input[type=password]{width:100%;min-height:50px;padding:0 16px;font:inherit;font-size:17px;border:1.5px solid #D6D7DE;border-radius:12px;background:#fff;color:#0E0E10;outline:none;transition:border-color .2s}
+input[type=password]{width:100%;min-height:50px;padding:0 16px;font:inherit;font-size:17px;border:1.5px solid rgba(14,14,16,.16);border-radius:12px;background:#fff;color:#0E0E10;outline:none;transition:border-color .2s}
 input[type=password]:focus{border-color:#1E2BFF}
 .rem{display:flex;align-items:center;gap:8px;font-size:14px;color:#3E3E45}
 .rem input{width:18px;height:18px;accent-color:#1E2BFF}
@@ -42,7 +42,7 @@ button[disabled]{opacity:.6;cursor:default}
   var ITER = 310000, KEY = 'preview-pw';
   var f = document.getElementById('f'), pw = document.getElementById('pw'), go = document.getElementById('go'), err = document.getElementById('err'), rem = document.getElementById('rem');
   var payload = null;
-  function getPayload(){ if (!payload) payload = fetch('site.enc?v=d2285fb9b4', {cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error('load'); return r.arrayBuffer(); }); return payload; }
+  function getPayload(){ if (!payload) payload = fetch('site.enc?v=faa332c964', {cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error('load'); return r.arrayBuffer(); }); return payload; }
   async function unlock(pass){
     var buf = new Uint8Array(await getPayload());
     var salt = buf.slice(0,16), iv = buf.slice(16,28), ct = buf.slice(28);
