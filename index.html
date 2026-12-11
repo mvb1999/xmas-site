@@ -17,11 +17,12 @@ body{margin:0;display:flex;align-items:center;justify-content:center;background:
 .brand{font-size:26px;font-weight:800;letter-spacing:-.03em}
 .sub{font-size:14px;color:#6B6B72;margin:-6px 0 8px}
 label{font-size:13px;color:#6B6B72}
-input[type=password]{width:100%;min-height:50px;padding:0 16px;font:inherit;font-size:17px;border:1.5px solid rgba(14,14,16,.16);border-radius:12px;background:#fff;color:#0E0E10;outline:none;transition:border-color .2s}
+::selection{background:#C6F432;color:#0E0E10}
+input[type=password]{caret-color:#1E2BFF;width:100%;min-height:50px;padding:0 16px;font:inherit;font-size:17px;border:1.5px solid rgba(14,14,16,.16);border-radius:12px;background:#fff;color:#0E0E10;outline:none;transition:border-color .2s}
 input[type=password]:focus{border-color:#1E2BFF}
 .rem{display:flex;align-items:center;gap:8px;font-size:14px;color:#3E3E45}
 .rem input{width:18px;height:18px;accent-color:#1E2BFF}
-button{min-height:50px;border:0;border-radius:12px;background:#1E2BFF;color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer;transition:transform .2s,opacity .2s}
+button{font-variant-numeric:tabular-nums;min-height:50px;border:0;border-radius:12px;background:#1E2BFF;color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer;transition:transform .2s,opacity .2s}
 button:active{transform:scale(.98)}
 button[disabled]{opacity:.6;cursor:default}
 .err{min-height:1.3em;font-size:14px;color:#C2002F}
@@ -44,7 +45,25 @@ button[disabled]{opacity:.6;cursor:default}
   var ITER = 310000, KEY = 'preview-pw';
   var f = document.getElementById('f'), pw = document.getElementById('pw'), go = document.getElementById('go'), err = document.getElementById('err'), rem = document.getElementById('rem');
   var payload = null;
-  function getPayload(){ if (!payload) payload = fetch('site.enc?v=45b42a23dc', {cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error('load'); return r.arrayBuffer(); }); return payload; }
+  var loaded = 0, total = 0, ready = false;
+  function getPayload(){
+    if (!payload) payload = fetch('site.enc?v=6e6b4ceef5', {cache:'no-cache'}).then(async function(r){
+      if (!r.ok) throw new Error('load');
+      total = +r.headers.get('content-length') || 0;
+      if (!r.body || !r.body.getReader) { var b = await r.arrayBuffer(); ready = true; return b; }
+      var reader = r.body.getReader(), chunks = [];
+      for (;;) { var x = await reader.read(); if (x.done) break; chunks.push(x.value); loaded += x.value.length; }
+      var out = new Uint8Array(loaded), o = 0;
+      chunks.forEach(function(c){ out.set(c, o); o += c.length; });
+      ready = true; return out.buffer;
+    });
+    return payload;
+  }
+  function progressText(){
+    if (ready) return 'Wird entschlüsselt …';
+    if (!total) return 'Wird geladen …';
+    return 'Wird geladen … ' + Math.min(99, Math.round(loaded / total * 100)) + ' %';
+  }
   async function unlock(pass){
     var buf = new Uint8Array(await getPayload());
     var salt = buf.slice(0,16), iv = buf.slice(16,28), ct = buf.slice(28);
@@ -64,13 +83,14 @@ button[disabled]{opacity:.6;cursor:default}
     document.open(); document.write(html); document.close();
   }
   async function attempt(pass, silent){
-    go.disabled = true; go.textContent = 'Wird geöffnet …'; err.textContent = '';
+    go.disabled = true; go.textContent = progressText(); err.textContent = '';
+    var tick = setInterval(function(){ go.textContent = progressText(); }, 150);
     try {
       var bundle = await unlock(pass);
       if (rem.checked) { try { localStorage.setItem(KEY, pass); } catch(e){} }
-      open(bundle);
+      clearInterval(tick); open(bundle);
     } catch(e) {
-      go.disabled = false; go.textContent = 'Öffnen';
+      clearInterval(tick); go.disabled = false; go.textContent = 'Öffnen';
       if (e && e.message === 'load') err.textContent = 'Die Seite konnte nicht geladen werden. Versuch es gleich nochmals.';
       else if (!silent) { err.textContent = 'Falsches Passwort.'; f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); pw.select(); }
       try { if (silent) localStorage.removeItem(KEY); } catch(x){}
