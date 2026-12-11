@@ -42,7 +42,7 @@ button[disabled]{opacity:.6;cursor:default}
   var ITER = 310000, KEY = 'preview-pw';
   var f = document.getElementById('f'), pw = document.getElementById('pw'), go = document.getElementById('go'), err = document.getElementById('err'), rem = document.getElementById('rem');
   var payload = null;
-  function getPayload(){ if (!payload) payload = fetch('site.enc?v=1808ec1ed2', {cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error('load'); return r.arrayBuffer(); }); return payload; }
+  function getPayload(){ if (!payload) payload = fetch('site.enc?v=d2285fb9b4', {cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error('load'); return r.arrayBuffer(); }); return payload; }
   async function unlock(pass){
     var buf = new Uint8Array(await getPayload());
     var salt = buf.slice(0,16), iv = buf.slice(16,28), ct = buf.slice(28);
